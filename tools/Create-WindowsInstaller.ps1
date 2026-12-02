@@ -179,14 +179,14 @@ $productXml = @"
     Manufacturer="Pronostico de Abasto"
     Version="$InstallerVersion"
     UpgradeCode="{4A3435E0-F172-4D17-96BC-5512D4519035}"
-    Scope="perMachine">
+    Scope="perUser">
 
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="Ya hay una version mas nueva instalada." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="AppIcon.ico" SourceFile="$iconPathEscaped" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
 
-    <StandardDirectory Id="ProgramFiles64Folder">
+    <StandardDirectory Id="PerUserProgramFilesFolder">
       <Directory Id="INSTALLFOLDER" Name="Pronostico de Abasto" />
     </StandardDirectory>
 
@@ -214,7 +214,7 @@ $productXml = @"
         WorkingDirectory="INSTALLFOLDER"
         Icon="AppIcon.ico" />
       <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
-      <RegistryValue Root="HKLM" Key="Software\PronosticoDeAbasto" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      <RegistryValue Root="HKCU" Key="Software\PronosticoDeAbasto" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
     <Feature Id="MainFeature" Title="Pronostico de Abasto" Level="1">

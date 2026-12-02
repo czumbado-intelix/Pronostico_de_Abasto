@@ -734,7 +734,7 @@ input {
 .table-wrap {
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: auto;
   overflow-y: auto;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
@@ -745,6 +745,72 @@ table {
   min-width: 0;
   table-layout: fixed;
   border-collapse: collapse;
+}
+
+.transfer-table {
+  min-width: 1180px;
+}
+
+.expeditions-table {
+  min-width: 1260px;
+}
+
+.transfer-table .col-select,
+.expeditions-table .col-select {
+  width: 38px;
+}
+
+.transfer-table .col-article {
+  width: 84px;
+}
+
+.expeditions-table .col-article {
+  width: 96px;
+}
+
+.expeditions-table .col-expedition {
+  width: 128px;
+}
+
+.transfer-table .col-description {
+  width: 180px;
+}
+
+.expeditions-table .col-description {
+  width: 190px;
+}
+
+.transfer-table .col-coverage,
+.transfer-table .col-forecast,
+.transfer-table .col-principal,
+.transfer-table .col-transit,
+.expeditions-table .col-demand,
+.expeditions-table .col-principal,
+.expeditions-table .col-transit,
+.expeditions-table .col-pending {
+  width: 78px;
+}
+
+.transfer-table .col-external,
+.expeditions-table .col-external,
+.transfer-table .col-transfer,
+.expeditions-table .col-transfer {
+  width: 92px;
+}
+
+.transfer-table .col-zones,
+.expeditions-table .col-zones {
+  width: 210px;
+}
+
+.transfer-table .col-difference,
+.expeditions-table .col-difference {
+  width: 68px;
+}
+
+.transfer-table .col-actions,
+.expeditions-table .col-actions {
+  width: 76px;
 }
 
 th,
@@ -831,6 +897,11 @@ td input[type="checkbox"] {
   min-height: auto;
 }
 
+.select-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
 .expeditions-table .expedition-cell {
   padding-block: 4px;
 }
@@ -886,11 +957,69 @@ td input[type="checkbox"] {
   font-weight: 900;
 }
 
+.number-cell {
+  text-align: center;
+  white-space: nowrap;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.number-link-button,
+.zones-button {
+  width: 100%;
+  min-height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.number-link-button {
+  color: #007d6e;
+  background: #e6f6f4;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.number-link-button:hover,
+.zones-button:hover {
+  background: #ccfbf1;
+}
+
+.quantity-cell {
+  background: #edfdf9;
+  color: #006b5d;
+}
+
+.pending-cell {
+  color: #b45309;
+}
+
+.difference-cell {
+  color: #26332f;
+}
+
 .zones-cell {
   min-width: 0;
-  white-space: pre-line;
   color: #374151;
   font-size: 10px;
+}
+
+.zones-button {
+  display: block;
+  padding: 3px 5px;
+  color: #374151;
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: left;
+  white-space: pre-line;
+}
+
+.row-actions-cell {
+  white-space: nowrap;
 }
 
 .status-pill {

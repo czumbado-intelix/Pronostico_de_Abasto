@@ -67,6 +67,42 @@ public class ForecastWorkbookParserTests
     }
 
     [Fact]
+    public void Parse_consolidates_repeated_articles_by_week()
+    {
+        var parser = new ForecastWorkbookParser();
+        using var stream = WorkbookTestFactory.Create(workbook =>
+        {
+            var sheet = workbook.AddWorksheet("Forecast");
+            sheet.Cell("A1").Value = "Prod.";
+            sheet.Cell("B1").Value = "02.11.2026";
+            sheet.Cell("C1").Value = "09.11.2026";
+            sheet.Cell("A2").Value = "100019414004";
+            sheet.Cell("B2").Value = 0;
+            sheet.Cell("C2").Value = 5;
+            sheet.Cell("A3").Value = "100019414004";
+            sheet.Cell("B3").Value = 20;
+            sheet.Cell("C3").Value = 10;
+        });
+
+        var result = parser.Parse(stream);
+
+        Assert.Collection(
+            result.Entries.OrderBy(entry => entry.Week),
+            entry =>
+            {
+                Assert.Equal("100019414004", entry.Article);
+                Assert.Equal(new DateOnly(2026, 11, 2), entry.Week);
+                Assert.Equal(20, entry.Quantity);
+            },
+            entry =>
+            {
+                Assert.Equal("100019414004", entry.Article);
+                Assert.Equal(new DateOnly(2026, 11, 9), entry.Week);
+                Assert.Equal(15, entry.Quantity);
+            });
+    }
+
+    [Fact]
     public void Parse_reads_cofersa_monthly_layout_with_header_on_third_row_and_item_code()
     {
         var parser = new ForecastWorkbookParser();

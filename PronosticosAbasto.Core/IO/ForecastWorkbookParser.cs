@@ -101,11 +101,24 @@ public sealed class ForecastWorkbookParser
         }
 
         var periods = periodColumns.Select(column => column.Period).Distinct().OrderBy(period => period).ToArray();
-        return new ForecastWorkbook(entries, periods, InferGranularity(periodColumns, periods))
+        var consolidatedEntries = ConsolidateEntries(entries);
+
+        return new ForecastWorkbook(consolidatedEntries, periods, InferGranularity(periodColumns, periods))
         {
             Descriptions = descriptions,
         };
     }
+
+    private static IReadOnlyList<ForecastEntry> ConsolidateEntries(IEnumerable<ForecastEntry> entries) =>
+        entries
+            .GroupBy(entry => (
+                Article: InventoryZoneClassifier.NormalizeArticleKey(entry.Article).ToUpperInvariant(),
+                entry.Week))
+            .Select(group => new ForecastEntry(
+                group.First().Article.Trim(),
+                group.Key.Week,
+                group.Sum(entry => entry.Quantity)))
+            .ToArray();
 
     private static int FindOptionalColumn(IXLWorksheet worksheet, int headerRow, int lastColumn, string[] headerCandidates)
     {

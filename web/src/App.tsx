@@ -405,13 +405,11 @@ function App() {
     { key: 'coverage', label: 'Cobertura', text: (row) => coverageText(row.coveragePeriods, weeklyResult?.analyzedPeriods ?? 0), number: (row) => row.coveragePeriods },
     { key: 'forecast', label: 'Forecast', text: (row) => formatNumber.format(row.forecastQuantity), number: (row) => row.forecastQuantity },
     { key: 'principal', label: 'Principal', text: (row) => formatNumber.format(row.principalInventoryQuantity), number: (row) => row.principalInventoryQuantity },
-    { key: 'external', label: 'Stock ext.', text: (row) => formatNumber.format(row.satelliteInventoryQuantity), number: (row) => row.satelliteInventoryQuantity },
+    { key: 'external', label: 'Bodega ext.', text: (row) => formatNumber.format(row.satelliteInventoryQuantity), number: (row) => row.satelliteInventoryQuantity },
     { key: 'transit', label: 'Transito', text: (row) => formatNumber.format(row.pendingTransitQuantity), number: (row) => row.pendingTransitQuantity },
     { key: 'transfer', label: 'A traer', text: (row) => formatNumber.format(selectedQuantity(row)), number: (row) => selectedQuantity(row) },
-    { key: 'pallets', label: 'Palets', text: (row) => selectedPallets(row).map((pallet) => pallet.pallet).join(' '), number: (row) => selectedPallets(row).length },
-    { key: 'tarima', label: 'Tarima', text: (row) => tarimaFor(row.article) },
-    { key: 'prepared', label: 'Alistado', text: (row) => (isPrepared(row, preparedSet) ? 'Si' : 'No') },
     { key: 'zones', label: 'Zonas', text: formatZones },
+    { key: 'difference', label: 'DIF', text: (row) => formatNumber.format(row.difference), number: (row) => row.difference },
   ]
 
   const transferSearchRows = useMemo(
@@ -454,10 +452,9 @@ function App() {
     { key: 'external', label: 'Externas', text: (row) => formatNumber.format(row.satelliteInventoryQuantity), number: (row) => row.satelliteInventoryQuantity },
     { key: 'transit', label: 'Transito', text: (row) => formatNumber.format(row.pendingTransitQuantity), number: (row) => row.pendingTransitQuantity },
     { key: 'transfer', label: 'A traer', text: (row) => formatNumber.format(selectedQuantity(row)), number: (row) => selectedQuantity(row) },
-    { key: 'pallets', label: 'Palets', text: (row) => selectedPallets(row).map((pallet) => pallet.pallet).join(' '), number: (row) => selectedPallets(row).length },
-    { key: 'tarima', label: 'Tarima', text: (row) => tarimaFor(row.article) },
-    { key: 'status', label: 'Estado', text: (row) => expeditionStatus(row, isPrepared(row, preparedSet)) },
+    { key: 'zones', label: 'Zonas externas', text: formatZones },
     { key: 'pending', label: 'Pendiente', text: (row) => formatNumber.format(Math.max(0, row.calculatedTransferNeedQuantity - selectedQuantity(row))), number: (row) => Math.max(0, row.calculatedTransferNeedQuantity - selectedQuantity(row)) },
+    { key: 'difference', label: 'DIF', text: (row) => formatNumber.format(row.principalInventoryQuantity - row.demandQuantity), number: (row) => row.principalInventoryQuantity - row.demandQuantity },
   ]
 
   const expeditionSearchRows = useMemo(
@@ -1248,17 +1245,15 @@ function App() {
             onTab={setSelectedTransferTab}
             selectedCount={orderedTransferRows.length}
             preparedSet={preparedSet}
-            tarimaFor={tarimaFor}
             orderedRows={orderedRows}
             selectedQuantity={selectedQuantity}
-            selectedPallets={selectedPallets}
             columns={transferColumns}
             filters={columnFilters.transfer ?? {}}
             sort={tableSorts.transfer}
             onFilter={(column, value) => setColumnFilter('transfer', column, value)}
             onSort={(column) => toggleTableSort('transfer', column)}
             onClearTable={() => clearTableControls('transfer')}
-            onCopy={(row) => void copyText(copyTransferRow(row, selectedQuantity(row), selectedPallets(row), tarimaFor(row.article), isPrepared(row, preparedSet)), 'Fila de traslado')}
+            onCopy={(row) => void copyText(copyTransferRow(row, selectedQuantity(row)), 'Fila de traslado')}
             onToggleOrdered={(row, value) => toggleOrdered('transfer', row, value)}
             onOpenPallets={(row) => setPalletPane({ scope: 'transfer', key: rowKey('transfer', row), row })}
             onSend={(row) => void sendSingleToTransit('transfer', row)}
@@ -1275,17 +1270,15 @@ function App() {
             onTab={setSelectedExpeditionTab}
             selectedCount={orderedExpeditionRows.length}
             preparedSet={preparedSet}
-            tarimaFor={tarimaFor}
             orderedRows={orderedRows}
             selectedQuantity={selectedQuantity}
-            selectedPallets={selectedPallets}
             columns={expeditionColumns}
             filters={columnFilters.expedition ?? {}}
             sort={tableSorts.expedition}
             onFilter={(column, value) => setColumnFilter('expedition', column, value)}
             onSort={(column) => toggleTableSort('expedition', column)}
             onClearTable={() => clearTableControls('expedition')}
-            onCopy={(row) => void copyText(copyExpeditionRow(row, selectedQuantity(row), selectedPallets(row), tarimaFor(row.article), isPrepared(row, preparedSet)), 'Fila de expedicion')}
+            onCopy={(row) => void copyText(copyExpeditionRow(row, selectedQuantity(row)), 'Fila de expedicion')}
             onCopyExpeditions={(row) => void copyText(splitExpeditionNumbers(row.expeditionNumber).join('\n'), 'Expediciones')}
             onToggleOrdered={(row, value) => toggleOrdered('expedition', row, value)}
             onOpenPallets={(row) => setPalletPane({ scope: 'expedition', key: rowKey('expedition', row), row })}
@@ -1487,10 +1480,8 @@ function TransferView(props: {
   onTab: (tab: TransferTab) => void
   selectedCount: number
   preparedSet: Set<string>
-  tarimaFor: (article: string) => string
   orderedRows: Record<string, boolean>
   selectedQuantity: (row: AnalysisRow) => number
-  selectedPallets: (row: AnalysisRow) => PalletInventoryDetail[]
   columns: TableColumn<ArticleAnalysisResult>[]
   filters: TableFilters
   sort?: TableSort
@@ -1543,7 +1534,21 @@ function TransferView(props: {
         secondaryExportLabel="Exportar analisis"
       />
       <div className="table-wrap">
-        <table>
+        <table className="transfer-table">
+          <colgroup>
+            <col className="col-select" />
+            <col className="col-article" />
+            <col className="col-description" />
+            <col className="col-coverage" />
+            <col className="col-forecast" />
+            <col className="col-principal" />
+            <col className="col-external" />
+            <col className="col-transit" />
+            <col className="col-transfer" />
+            <col className="col-zones" />
+            <col className="col-difference" />
+            <col className="col-actions" />
+          </colgroup>
           <thead>
             <tr>
               <th></th>
@@ -1563,11 +1568,10 @@ function TransferView(props: {
           <tbody>
             {props.rows.map((row) => {
               const key = rowKey('transfer', row)
-              const prepared = isPrepared(row, props.preparedSet)
               const quantity = props.selectedQuantity(row)
               return (
                 <tr key={key}>
-                  <td>
+                  <td className="select-cell">
                     <input
                       aria-label="Seleccionar"
                       checked={Boolean(props.orderedRows[key])}
@@ -1578,21 +1582,33 @@ function TransferView(props: {
                   </td>
                   <td className="mono">{row.article}</td>
                   <td>{row.description || '-'}</td>
-                  <td>{coverageText(row.coveragePeriods, props.result?.analyzedPeriods ?? 0)}</td>
-                  <td>{formatNumber.format(row.forecastQuantity)}</td>
-                  <td>{formatNumber.format(row.principalInventoryQuantity)}</td>
-                  <td>{formatNumber.format(row.satelliteInventoryQuantity)}</td>
-                  <td>{formatNumber.format(row.pendingTransitQuantity)}</td>
-                  <td className="strong">{formatNumber.format(quantity)}</td>
-                  <td>
-                    <button className="link-button" type="button" onClick={() => props.onOpenPallets(row)}>
-                      {props.selectedPallets(row).length}/{availablePallets(row).length}
+                  <td className="number-cell">{coverageText(row.coveragePeriods, props.result?.analyzedPeriods ?? 0)}</td>
+                  <td className="number-cell">{formatNumber.format(row.forecastQuantity)}</td>
+                  <td className="number-cell">{formatNumber.format(row.principalInventoryQuantity)}</td>
+                  <td className="number-cell">
+                    <button
+                      className="number-link-button"
+                      title="Ver palets disponibles en bodega externa"
+                      type="button"
+                      onClick={() => props.onOpenPallets(row)}
+                    >
+                      {formatNumber.format(row.satelliteInventoryQuantity)}
                     </button>
                   </td>
-                  <td>{props.tarimaFor(row.article) || '-'}</td>
-                  <td><StatusPill tone={prepared ? 'neutral' : 'ok'}>{prepared ? 'Si' : 'No'}</StatusPill></td>
-                  <td className="zones-cell">{formatZones(row)}</td>
-                  <td>
+                  <td className="number-cell">{formatNumber.format(row.pendingTransitQuantity)}</td>
+                  <td className="number-cell quantity-cell">{formatNumber.format(quantity)}</td>
+                  <td className="zones-cell">
+                    <button
+                      className="zones-button"
+                      title="Ver palets disponibles por zona"
+                      type="button"
+                      onClick={() => props.onOpenPallets(row)}
+                    >
+                      {formatZones(row)}
+                    </button>
+                  </td>
+                  <td className="number-cell difference-cell">{formatNumber.format(row.difference)}</td>
+                  <td className="row-actions-cell">
                     <button
                       className="icon-action"
                       title="Copiar fila"
@@ -1627,10 +1643,8 @@ function ExpedicionesView(props: {
   onTab: (tab: ExpeditionTab) => void
   selectedCount: number
   preparedSet: Set<string>
-  tarimaFor: (article: string) => string
   orderedRows: Record<string, boolean>
   selectedQuantity: (row: AnalysisRow) => number
-  selectedPallets: (row: AnalysisRow) => PalletInventoryDetail[]
   columns: TableColumn<ExpeditionLineResult>[]
   filters: TableFilters
   sort?: TableSort
@@ -1681,6 +1695,21 @@ function ExpedicionesView(props: {
       />
       <div className="table-wrap">
         <table className="expeditions-table">
+          <colgroup>
+            <col className="col-select" />
+            <col className="col-expedition" />
+            <col className="col-article" />
+            <col className="col-description" />
+            <col className="col-demand" />
+            <col className="col-principal" />
+            <col className="col-external" />
+            <col className="col-transit" />
+            <col className="col-transfer" />
+            <col className="col-zones" />
+            <col className="col-pending" />
+            <col className="col-difference" />
+            <col className="col-actions" />
+          </colgroup>
           <thead>
             <tr>
               <th></th>
@@ -1700,12 +1729,13 @@ function ExpedicionesView(props: {
           <tbody>
             {props.rows.map((row) => {
               const key = rowKey('expedition', row)
-              const prepared = isPrepared(row, props.preparedSet)
               const quantity = props.selectedQuantity(row)
+              const pending = Math.max(0, row.calculatedTransferNeedQuantity - quantity)
+              const difference = row.principalInventoryQuantity - row.demandQuantity
               const expeditionNumbers = splitExpeditionNumbers(row.expeditionNumber)
               return (
                 <tr key={key}>
-                  <td>
+                  <td className="select-cell">
                     <input
                       aria-label="Seleccionar"
                       checked={Boolean(props.orderedRows[key])}
@@ -1737,20 +1767,33 @@ function ExpedicionesView(props: {
                   </td>
                   <td className="mono">{row.article}</td>
                   <td>{row.description || '-'}</td>
-                  <td>{formatNumber.format(row.demandQuantity)}</td>
-                  <td>{formatNumber.format(row.principalInventoryQuantity)}</td>
-                  <td>{formatNumber.format(row.satelliteInventoryQuantity)}</td>
-                  <td>{formatNumber.format(row.pendingTransitQuantity)}</td>
-                  <td className="strong">{formatNumber.format(quantity)}</td>
-                  <td>
-                    <button className="link-button" type="button" onClick={() => props.onOpenPallets(row)}>
-                      {props.selectedPallets(row).length}/{availablePallets(row).length}
+                  <td className="number-cell">{formatNumber.format(row.demandQuantity)}</td>
+                  <td className="number-cell">{formatNumber.format(row.principalInventoryQuantity)}</td>
+                  <td className="number-cell">
+                    <button
+                      className="number-link-button"
+                      title="Ver palets disponibles en bodegas externas"
+                      type="button"
+                      onClick={() => props.onOpenPallets(row)}
+                    >
+                      {formatNumber.format(row.satelliteInventoryQuantity)}
                     </button>
                   </td>
-                  <td>{props.tarimaFor(row.article) || '-'}</td>
-                  <td><StatusPill tone={prepared ? 'neutral' : row.remainingShortageAfterTransfer > 0 ? 'warn' : 'ok'}>{expeditionStatus(row, prepared)}</StatusPill></td>
-                  <td>{formatNumber.format(Math.max(0, row.calculatedTransferNeedQuantity - quantity))}</td>
-                  <td>
+                  <td className="number-cell">{formatNumber.format(row.pendingTransitQuantity)}</td>
+                  <td className="number-cell quantity-cell">{formatNumber.format(quantity)}</td>
+                  <td className="zones-cell">
+                    <button
+                      className="zones-button"
+                      title="Ver palets disponibles por zona externa"
+                      type="button"
+                      onClick={() => props.onOpenPallets(row)}
+                    >
+                      {formatZones(row)}
+                    </button>
+                  </td>
+                  <td className="number-cell pending-cell">{formatNumber.format(pending)}</td>
+                  <td className="number-cell difference-cell">{formatNumber.format(difference)}</td>
+                  <td className="row-actions-cell">
                     <button
                       className="icon-action"
                       title="Copiar fila"
@@ -2581,13 +2624,7 @@ function buildOrderState(
   )
 }
 
-function copyTransferRow(
-  row: ArticleAnalysisResult,
-  quantity: number,
-  pallets: PalletInventoryDetail[],
-  tarima: string,
-  prepared: boolean,
-): string {
+function copyTransferRow(row: ArticleAnalysisResult, quantity: number): string {
   return toClipboardRow([
     row.article,
     row.description,
@@ -2597,20 +2634,12 @@ function copyTransferRow(
     row.satelliteInventoryQuantity,
     row.pendingTransitQuantity,
     quantity,
-    pallets.map((pallet) => pallet.pallet).join(', '),
-    tarima || '-',
-    prepared ? 'Si' : 'No',
     formatZones(row),
+    row.difference,
   ])
 }
 
-function copyExpeditionRow(
-  row: ExpeditionLineResult,
-  quantity: number,
-  pallets: PalletInventoryDetail[],
-  tarima: string,
-  prepared: boolean,
-): string {
+function copyExpeditionRow(row: ExpeditionLineResult, quantity: number): string {
   return toClipboardRow([
     row.expeditionNumber,
     row.article,
@@ -2620,10 +2649,9 @@ function copyExpeditionRow(
     row.satelliteInventoryQuantity,
     row.pendingTransitQuantity,
     quantity,
-    pallets.map((pallet) => pallet.pallet).join(', '),
-    tarima || '-',
-    expeditionStatus(row, prepared),
+    formatZones(row),
     Math.max(0, row.calculatedTransferNeedQuantity - quantity),
+    row.principalInventoryQuantity - row.demandQuantity,
   ])
 }
 
@@ -3020,14 +3048,6 @@ function formatZones(row: AnalysisRow): string {
     .sort((a, b) => b.quantity - a.quantity)
     .map((zone) => `${formatNumber.format(zone.quantity)} - ${zone.storageZone}`)
     .join('\n') || 'Sin zona'
-}
-
-function expeditionStatus(row: ExpeditionLineResult, prepared: boolean): string {
-  if (prepared) return 'Alistado sat.'
-  if (row.transferSuggestionQuantity > 0 && row.remainingShortageAfterTransfer > 0) return 'Parcial externa'
-  if (row.transferSuggestionQuantity > 0) return 'Traslado sugerido'
-  if (row.satelliteInventoryQuantity <= 0 && row.remainingShortageAfterTransfer > 0) return 'Sin satelite'
-  return 'Cubierto'
 }
 
 function todayKey(): string {

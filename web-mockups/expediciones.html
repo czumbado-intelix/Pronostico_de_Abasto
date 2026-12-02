@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expediciones | Pronostico de Abasto</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --surface: #ffffff;
+      --surface-soft: #f9fafb;
+      --line: #e5e7eb;
+      --line-strong: #d8dee6;
+      --text: #101828;
+      --muted: #667085;
+      --soft: #98a2b3;
+      --green: #00a88f;
+      --green-dark: #008f7a;
+      --green-soft: #e6fbf7;
+      --green-line: #95e8db;
+      --red: #e02837;
+      --red-soft: #fff1f3;
+      --purple: #8b7cf6;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .page {
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 26px;
+    }
+
+    .title {
+      margin: 0 0 6px;
+      font-size: 26px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .company-toggle {
+      display: flex;
+      gap: 3px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    .company-toggle button {
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 14px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .company-toggle .active {
+      background: var(--surface-soft);
+      color: var(--green-dark);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 0 14px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      border-color: var(--green);
+      background: var(--green);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0, 168, 143, 0.18);
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex: 0 0 auto;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .kpi {
+      position: relative;
+      min-height: 154px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .kpi-title {
+      margin: 0 0 26px;
+      color: #475467;
+      font-size: 12px;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kpi-number {
+      font-size: 36px;
+      line-height: 0.95;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      max-width: 150px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1.18;
+    }
+
+    .kpi-icon {
+      position: absolute;
+      top: 27px;
+      right: 24px;
+      color: var(--soft);
+    }
+
+    .kpi-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 7px 12px;
+      border-radius: 4px;
+      background: #f2f4f7;
+      color: #344054;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.05;
+    }
+
+    .kpi.success .kpi-icon,
+    .kpi.success .kpi-sub {
+      color: var(--green-dark);
+    }
+
+    .kpi.featured {
+      border: 2px solid var(--green);
+      background: linear-gradient(180deg, #ffffff 0%, #f2fffc 100%);
+      box-shadow: 0 12px 28px rgba(0, 168, 143, 0.12);
+    }
+
+    .kpi.featured .kpi-title,
+    .kpi.featured .kpi-number,
+    .kpi.featured .kpi-icon {
+      color: var(--green-dark);
+    }
+
+    .kpi.featured .kpi-chip {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .kpi.alert {
+      background: #fffdfd;
+    }
+
+    .kpi.alert .kpi-title,
+    .kpi.alert .kpi-number,
+    .kpi.alert .kpi-icon {
+      color: var(--red);
+    }
+
+    .kpi.alert .kpi-chip {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 8px 13px;
+      background: #f2f4f7;
+      color: #344054;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .tab.active {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .tab.warn {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search {
+      position: relative;
+      width: 270px;
+    }
+
+    .search svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      color: var(--soft);
+      transform: translateY(-50%);
+    }
+
+    .search input {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 0 12px 0 38px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .search input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(0, 168, 143, 0.12);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1030px;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    thead th {
+      height: 48px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+      color: #475467;
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 0.03em;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      height: 58px;
+      padding: 8px 14px;
+      border-bottom: 1px solid #edf0f2;
+      color: #111827;
+      font-size: 12px;
+      font-weight: 650;
+      vertical-align: middle;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fcfcfd;
+    }
+
+    tbody tr:hover {
+      background: #f7fffd;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .numeric {
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .mono {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 11px;
+      letter-spacing: -0.01em;
+    }
+
+    .description {
+      max-width: 285px;
+      line-height: 1.2;
+    }
+
+    .muted {
+      color: var(--soft);
+    }
+
+    .external {
+      color: var(--green-dark);
+      font-weight: 800;
+    }
+
+    .no-stock {
+      color: var(--red);
+      font-style: italic;
+      font-weight: 750;
+    }
+
+    .check {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .qty-input {
+      width: 64px;
+      height: 34px;
+      border: 1px solid var(--green-line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--green-dark);
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+
+    .qty-input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(0, 168, 143, 0.12);
+    }
+
+    .qty-input:disabled {
+      border-color: #eee;
+      background: #f8f8f9;
+      color: #c4c8cf;
+    }
+
+    .bring-col {
+      background: rgba(0, 168, 143, 0.055);
+    }
+
+    .highlight-th {
+      outline: 2px solid rgba(139, 124, 246, 0.8);
+      outline-offset: -2px;
+      color: #344054;
+      background: #fff;
+    }
+
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .selected-count {
+      color: var(--green-dark);
+      font-weight: 850;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: #475467;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .page-header,
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .header-actions,
+      .toolbar-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .search {
+        width: min(100%, 340px);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        padding: 12px;
+      }
+
+      .kpis {
+        grid-template-columns: 1fr;
+      }
+
+      .title {
+        font-size: 22px;
+      }
+
+      .table-footer {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <main class="shell" aria-label="Modulo de expediciones">
+      <header class="page-header">
+        <div>
+          <h1 class="title">Expediciones</h1>
+          <p class="subtitle">Gestión de despacho y cálculo de cobertura desde bodegas satélites.</p>
+        </div>
+
+        <div class="header-actions">
+          <div class="company-toggle" aria-label="Empresa">
+            <button class="active" type="button">EPA</button>
+            <button type="button">Cofersa</button>
+          </div>
+          <button class="btn btn-primary" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 8 5-5 5 5" />
+              <path d="M5 21h14" />
+            </svg>
+            Cargar expediciones
+          </button>
+        </div>
+      </header>
+
+      <section class="kpis" aria-label="Resumen de expediciones">
+        <article class="kpi">
+          <svg class="icon kpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 6h13" />
+            <path d="M8 12h13" />
+            <path d="M8 18h13" />
+            <path d="M3 6h.01" />
+            <path d="M3 12h.01" />
+            <path d="M3 18h.01" />
+          </svg>
+          <p class="kpi-title">Líneas evaluadas</p>
+          <div class="kpi-main">
+            <strong class="kpi-number">141</strong>
+            <span class="kpi-chip">Expediciones<br />pendientes</span>
+          </div>
+        </article>
+
+        <article class="kpi success">
+          <svg class="icon kpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 21V8l9-5 9 5v13" />
+            <path d="M9 21v-8h6v8" />
+            <path d="M7 10h10" />
+          </svg>
+          <p class="kpi-title">Cubre principal</p>
+          <div class="kpi-main">
+            <strong class="kpi-number">101</strong>
+            <span class="kpi-chip">Cubiertas en almacén<br />central</span>
+          </div>
+        </article>
+
+        <article class="kpi featured">
+          <svg class="icon kpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h11v8H3z" />
+            <path d="M14 10h4l3 3v2h-7z" />
+            <circle cx="7" cy="18" r="2" />
+            <circle cx="18" cy="18" r="2" />
+          </svg>
+          <p class="kpi-title">Para traer</p>
+          <div class="kpi-main">
+            <strong class="kpi-number">10</strong>
+            <span class="kpi-sub">líneas</span>
+            <span class="kpi-chip">Requeridas<br />bodegas satélites</span>
+          </div>
+        </article>
+
+        <article class="kpi alert">
+          <svg class="icon kpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 3 10 18H2z" />
+            <path d="M12 9v5" />
+            <path d="M12 17h.01" />
+          </svg>
+          <p class="kpi-title">Sin bodega externa</p>
+          <div class="kpi-main">
+            <strong class="kpi-number">24</strong>
+            <span class="kpi-chip">Faltante sin stock<br />satélite</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel" aria-label="Listado principal">
+        <div class="toolbar">
+          <nav class="tabs" aria-label="Filtros rápidos">
+            <button class="tab active" type="button">Todos (141)</button>
+            <button class="tab" type="button">Para traer (10)</button>
+            <button class="tab" type="button">Cubiertas (101)</button>
+            <button class="tab warn" type="button">Sin satélite (24)</button>
+          </nav>
+
+          <div class="toolbar-actions">
+            <label class="search">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input type="search" placeholder="Buscar artículo, SKU..." aria-label="Buscar artículo o SKU" />
+            </label>
+            <button class="btn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M5 21h14" />
+              </svg>
+              Exportar CSV
+            </button>
+            <button class="btn btn-primary" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              Mandar a pedir / Procesar traslados
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="center"><input class="check" type="checkbox" checked aria-label="Seleccionar todos" /></th>
+                <th>Expedición</th>
+                <th>Artículo</th>
+                <th>Descripción</th>
+                <th class="highlight-th numeric">Cantidad</th>
+                <th class="numeric">Principal</th>
+                <th class="numeric">En externas</th>
+                <th class="bring-col numeric">A traer</th>
+                <th>Zonas externas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800018123;<br />2800020246</td>
+                <td class="mono">100019433004</td>
+                <td class="description">PUERTA ENCHAPADA 1T TERMOFORMA. 85X210CM</td>
+                <td class="numeric">38</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">25</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="25" /></td>
+                <td><strong>25</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800020215;<br />2800020249</td>
+                <td class="mono">100019431004</td>
+                <td class="description">PUERTA HDF TOSCANA. 85X210CM</td>
+                <td class="numeric">15</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">50</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="15" /></td>
+                <td><strong>50</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800018108;<br />2800020247</td>
+                <td class="mono">100019433005</td>
+                <td class="description">PUERTA ENCHAPADA 1T TERMOFORMA. 90X210CM</td>
+                <td class="numeric">15</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">20</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="15" /></td>
+                <td><strong>20</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800020265;<br />2800020217</td>
+                <td class="mono">100019411002</td>
+                <td class="description">PUERTA PRINTED PALO GRIS HDF. 75X210CM</td>
+                <td class="numeric">10</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">20</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="10" /></td>
+                <td><strong>20</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800020247</td>
+                <td class="mono">100019412004</td>
+                <td class="description">PUERTA PRINTED BOURBON HDF. 85X210CM</td>
+                <td class="numeric">10</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">40</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="10" /></td>
+                <td><strong>40</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800020251</td>
+                <td class="mono">100019431003</td>
+                <td class="description">PUERTA HDF TOSCANA. 80X210CM</td>
+                <td class="numeric">5</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">65</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="5" /></td>
+                <td><strong>65</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800020215;<br />2800020219</td>
+                <td class="mono">100019412002</td>
+                <td class="description">PUERTA PRINTED BOURBON HDF. 75X210CM</td>
+                <td class="numeric">15</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">15</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="15" /></td>
+                <td><strong>15</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800020247</td>
+                <td class="mono">100019412001</td>
+                <td class="description">PUERTA PRINTED BOURBON HDF. 70X210CM</td>
+                <td class="numeric">5</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">15</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="5" /></td>
+                <td><strong>15</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" checked /></td>
+                <td class="mono">2800020261;<br />2800020218</td>
+                <td class="mono">100019412005</td>
+                <td class="description">PUERTA PRINTED BOURBON HDF. 90X210CM</td>
+                <td class="numeric">15</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric external">5</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="5" /></td>
+                <td><strong>5</strong> - ZA46 ZA45</td>
+              </tr>
+              <tr>
+                <td class="center"><input class="check" type="checkbox" /></td>
+                <td class="mono">2800020254;<br />2800020250</td>
+                <td class="mono">100019445812</td>
+                <td class="description">CERRADURA TUBULAR INOX LLAVE BOTON 60MM</td>
+                <td class="numeric">24</td>
+                <td class="numeric muted">0</td>
+                <td class="numeric no-stock">0</td>
+                <td class="bring-col numeric"><input class="qty-input" type="number" value="0" disabled /></td>
+                <td class="no-stock">Sin disponibilidad</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="table-footer">
+          <div>
+            30 líneas visibles <span aria-hidden="true">/</span>
+            <span class="selected-count">9 de 10 seleccionadas para traslado</span>
+          </div>
+          <div class="footer-actions">
+            <button class="link-btn" type="button">Seleccionar todos</button>
+            <button class="link-btn" type="button">Deseleccionar</button>
+          </div>
+        </footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
